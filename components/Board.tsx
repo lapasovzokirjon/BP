@@ -12,7 +12,7 @@ export default function Board() {
   const today = sp.get('today') === '1';
   const [me, setMe] = useState<any>(null), [users, setUsers] = useState<any[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]), [loading, setLoading] = useState(true), [err, setErr] = useState('');
-  const [q, setQ] = useState(''), [who, setWho] = useState(''), [add, setAdd] = useState(false);
+  const [q, setQ] = useState(sp.get('q') || ''), [who, setWho] = useState(''), [add, setAdd] = useState<string | false>(false);
   const [drag, setDrag] = useState<number | null>(null), [over, setOver] = useState(''), [mst, setMst] = useState('new');
   const tm = useRef<any>(null);
 
@@ -28,6 +28,7 @@ export default function Board() {
   };
   useEffect(() => { api('/api/me').then(j => { setMe(j.me); setUsers(j.users); }).catch(() => {}); }, []);
   useEffect(() => { load(); const i = setInterval(() => load(), 30000); return () => clearInterval(i); }, [who, today]);
+  useEffect(() => { const v = sp.get('q'); if (v != null && v !== q) { setQ(v); load(v); } }, [sp]);
   const onQ = (v: string) => { setQ(v); clearTimeout(tm.current); tm.current = setTimeout(() => load(v), 350); };
 
   const cols = useMemo(() => STAGES.map(s => ({ ...s, items: leads.filter(l => l.stage === s.id) })), [leads]);
@@ -39,9 +40,9 @@ export default function Board() {
   };
 
   const card = (l: Lead, dnd = false) => (
-    <Link key={l.id} href={'/leads/' + l.id} draggable={dnd} onDragStart={dnd ? () => setDrag(l.id) : undefined} onDragEnd={dnd ? () => setDrag(null) : undefined}
-      style={{ display: 'block', background: '#fff', borderRadius: 10, padding: 10, marginBottom: 8, color: 'inherit', border: '1px solid var(--line)', opacity: drag === l.id ? .5 : 1 }}>
-      <div style={{ fontWeight: 700 }}>{l.first_name} {l.last_name}</div>
+    <Link key={l.id} href={'/leads/' + l.id} className="kcard" draggable={dnd} onDragStart={dnd ? () => setDrag(l.id) : undefined} onDragEnd={dnd ? () => setDrag(null) : undefined}
+      style={{ opacity: drag === l.id ? .5 : 1, borderLeftColor: STAGES.find(s => s.id === l.stage)?.color }}>
+      <div className="nm">{l.first_name} {l.last_name}</div>
       <div className="mut">{showPhone(l.phone)}{l.city ? ' · ' + l.city : ''}</div>
       <div className="row" style={{ gap: 4, marginTop: 6 }}>
         {l.category && <span className="pill">{l.category}</span>}
@@ -55,8 +56,8 @@ export default function Board() {
   return (
     <div className="wrap" style={{ maxWidth: 'none' }}>
       <div className="row" style={{ marginBottom: 12 }}>
-        <h1 style={{ margin: 0, marginRight: 'auto' }}>{today ? 'Bugungi ishlar' : 'Voronka'}</h1>
-        <button className="pri" onClick={() => setAdd(true)}>+ Yangi lead</button>
+        <h1 style={{ margin: 0, marginRight: 'auto' }}>{today ? 'Bugungi ishlar' : 'Sotuv voronkasi'}</h1>
+        <button className="pri" onClick={() => setAdd('new')}>+ Yaratish</button>
       </div>
       <div className="row" style={{ marginBottom: 12 }}>
         <input placeholder="Ism, telefon, shahar yoki kampaniya" value={q} onChange={e => onQ(e.target.value)} style={{ flex: '1 1 240px', width: 'auto' }} />
@@ -68,8 +69,8 @@ export default function Board() {
       </div>
       {err && <p className="err">{err}</p>}
       {!loading && <div className="mob">
-        <div className="chips">{cols.map(c => <button key={c.id} className="sm" onClick={() => setMst(c.id)}
-          style={mst === c.id ? { background: c.color, borderColor: c.color, color: '#fff' } : {}}>{c.name} · {c.items.length}</button>)}</div>
+        <div className="chips">{cols.map(c => <button key={c.id} className="stg" onClick={() => setMst(c.id)}
+          style={{ background: c.color, opacity: mst === c.id ? 1 : .45, border: 0, minHeight: 34, marginBottom: 0 }}>{c.name}<span className="cnt">{c.items.length}</span></button>)}</div>
         {(cols.find(c => c.id === mst)?.items || []).map((l: Lead) => card(l))}
         {!(cols.find(c => c.id === mst)?.items.length) && <p className="mut">Bu bosqichda lead yo'q</p>}
       </div>}
@@ -81,28 +82,27 @@ export default function Board() {
               <section key={c.id}
                 onDragOver={e => { e.preventDefault(); setOver(c.id); }} onDragLeave={() => setOver('')}
                 onDrop={e => { e.preventDefault(); setOver(''); if (drag) move(drag, c.id); setDrag(null); }}
-                style={{ background: over === c.id ? '#e6edf8' : '#e9edf2', borderRadius: 12, padding: 8, scrollSnapAlign: 'start', minHeight: 200 }}>
-                <div style={{ borderTop: `4px solid ${c.color}`, borderRadius: 4, padding: '6px 4px 8px' }}>
-                  <b>{c.name}</b> <span className="pill">{c.items.length}</span>
-                  {sum > 0 && <div className="mut">{som(sum)}</div>}
-                </div>
+                style={{ background: over === c.id ? 'rgba(47,198,246,.12)' : 'transparent', borderRadius: 4, padding: 2, scrollSnapAlign: 'start', minHeight: 260 }}>
+                <div className="stg" style={{ background: c.color }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span><span className="cnt">{c.items.length}</span></div>
+                <div className="stgsum">{sum > 0 ? som(sum) : <span className="mut">0 so'm</span>}</div>
+                <button className="sm" style={{ width: '100%', marginBottom: 8, borderStyle: 'dashed', background: 'rgba(255,255,255,.6)' }} onClick={() => setAdd(c.id)}>+</button>
                 {c.items.map((l: Lead) => card(l, true))}
               </section>
             );
           })}
         </div>}
-      {add && <NewLead users={users} me={me} onClose={() => setAdd(false)} onDone={(id: number) => router.push('/leads/' + id)} />}
+      {add && <NewLead users={users} me={me} stage={add === 'new' ? 'new' : add} onClose={() => setAdd(false)} onDone={(id: number) => router.push('/leads/' + id)} />}
     </div>
   );
 }
 
-function NewLead({ users, me, onClose, onDone }: any) {
+function NewLead({ users, me, stage, onClose, onDone }: any) {
   const [f, setF] = useState<any>({ first_name: '', last_name: '', phone: '', city: '', category: 'B', note: '', assignee_id: me?.id || '' });
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [dupe, setDupe] = useState(false);
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value });
   const save = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { const j = await api('/api/leads', { body: { ...f, assignee_id: Number(f.assignee_id) || null, force: dupe } }); onDone(j.id); }
+    try { const j = await api('/api/leads', { body: { ...f, assignee_id: Number(f.assignee_id) || null, force: dupe } }); if (stage && stage !== 'new') await api('/api/leads/' + j.id, { method: 'PATCH', body: { stage } }); onDone(j.id); }
     catch (x: any) { setErr(x.message); if (x.message.includes('lead bor')) setDupe(true); setBusy(false); }
   };
   return (

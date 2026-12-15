@@ -70,9 +70,10 @@ export default function LeadPage({ params }: { params: { id: string } }) {
       {msg && <p className="pill ok" style={{ display: 'block', padding: 10, borderRadius: 10, marginBottom: 10 }}>{msg}</p>}
       {err && <p className="err">{err}</p>}
 
-      <div className="row" style={{ gap: 6, marginBottom: 14 }}>
-        {STAGES.map(s => <button key={s.id} className="sm" onClick={() => setStage(s.id)}
-          style={L.stage === s.id ? { background: s.color, borderColor: s.color, color: '#fff' } : {}}>{s.name}</button>)}
+      <div style={{ display: 'flex', gap: 2, marginBottom: 14, overflowX: 'auto' }}>
+        {STAGES.map((s, i) => { const cur = STAGES.findIndex(x => x.id === L.stage); const done = L.stage !== 'lost' && s.id !== 'lost' && i <= cur;
+          return <button key={s.id} className="stg" onClick={() => setStage(s.id)} title={s.name}
+            style={{ flex: '1 0 auto', border: 0, minHeight: 36, marginBottom: 0, background: L.stage === s.id || done ? s.color : '#dfe5ea', color: L.stage === s.id || done ? '#fff' : '#6a737f', fontWeight: L.stage === s.id ? 700 : 600 }}>{s.name}</button>; })}
       </div>
       {lostAsk && <div className="card" style={{ marginBottom: 12 }}>
         <label>Rad etish sababi</label>

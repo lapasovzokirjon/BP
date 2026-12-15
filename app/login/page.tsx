@@ -16,9 +16,9 @@ export default function Login() {
     } catch (x: any) { setErr(x.message); setBusy(false); }
   };
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: '#16202c' }}>
+    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: 'linear-gradient(160deg,#1b3a57 0,#22577a 46%,#2a7b9b 100%)' }}>
       <form className="card" onSubmit={submit} style={{ width: '100%', maxWidth: 400 }}>
-        <h1><span style={{ background: '#ffd84a', borderRadius: 8, padding: '0 8px', marginRight: 8 }}>BP</span>Bekzod Prava CRM</h1>
+        <h1><span style={{ background: '#2fc6f6', color: '#fff', borderRadius: '50%', width: 34, height: 34, display: 'inline-grid', placeItems: 'center', fontSize: 13, fontWeight: 700, marginRight: 10, verticalAlign: 'middle' }}>BP</span>Bekzod Prava CRM</h1>
         {setup === null ? <p className="mut">Yuklanmoqda…</p> : <>
           {setup && <p className="pill warn" style={{ display: 'block', padding: 10, borderRadius: 10, whiteSpace: 'normal' }}>Birinchi ishga tushirish: admin hisobini yarating. Login va parolni eslab qoling.</p>}
           {setup && <><label htmlFor="n">Ismingiz</label><input id="n" value={name} onChange={e => setName(e.target.value)} /></>}
