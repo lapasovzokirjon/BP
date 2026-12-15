@@ -35,7 +35,12 @@ export default function Reports() {
           <div className="card"><div className="mut">Yangi leadlar</div><b style={{ fontSize: 24 }}>{r.leads}</b></div>
           <div className="card"><div className="mut">Sotib olganlar (shu leadlardan)</div><b style={{ fontSize: 24 }}>{r.buyersFromLeads}</b><div className="mut">Konversiya {conv}%</div></div>
           <div className="card"><div className="mut">O'rtacha chek</div><b style={{ fontSize: 24 }}>{som(r.buyers ? r.revenue / r.buyers : 0)}</b></div>
+          <a href="/students" className="card" style={{ background: '#fdeceb', borderColor: '#f3c1bd', color: 'inherit' }}><div className="mut" style={{ color: '#8a1f1a' }}>Jami qarz (hozir)</div><b style={{ fontSize: 24, color: '#d9362f' }}>{som(r.debt.total)}</b><div className="mut" style={{ color: '#8a1f1a' }}>{r.debt.debtors} ta qarzdor →</div></a>
         </div>
+        {r.byCourse.length > 0 && <div className="card scroll" style={{ marginBottom: 12 }}><h2>Kurslar (shu davrda boshlaganlar)</h2><table>
+          <thead><tr><th>Kurs</th><th className="n">O'quvchi</th><th className="n">Shartnoma</th><th className="n">To'langan</th><th className="n">Qarz</th></tr></thead>
+          <tbody>{r.byCourse.map((c: any) => <tr key={c.name}><td>{c.name}</td><td className="n">{c.students}</td><td className="n">{som(c.contract)}</td><td className="n">{som(c.paid)}</td><td className="n" style={{ color: c.contract - c.paid > 0 ? 'var(--bad)' : 'inherit' }}>{som(Math.max(0, c.contract - c.paid))}</td></tr>)}</tbody>
+        </table></div>}
 
         <div className="card" style={{ marginBottom: 12 }}>
           <h2>Kunlar kesimida</h2>

@@ -17,6 +17,8 @@ Telefon va kompyuterda ishlaydi. Next.js + PostgreSQL. Vercel'da bepul tarifda h
 - **Bugungi ishlar:** qo'ng'iroq vaqti kelgan yoki o'tib ketgan leadlar ro'yxati.
 - **Hisobot:** tushum, leadlar soni, konversiya va o'rtacha chek; kunlar, reklama kampaniyalari (`utm_campaign`) va xodimlar kesimida.
 - **Yuklab olish:** Meta uchun Purchase CSV (62 kun), Custom Audience uchun mijozlar ro'yxati va barcha leadlar (Excel uchun).
+- **Kurslar va o'quvchilar:** har bir o'quvchiga kurs biriktiriladi (B toifa, Express va boshqalar). Narx va tugash sanasi kursdan avtomatik olinadi, kerak bo'lsa qo'lda o'zgartiriladi. To'langan summa va qarz avtomatik hisoblanadi. Qarzi bor o'quvchiga hujjat berib bo'lmaydi: faqat admin alohida ruxsat bilan bera oladi. Imtihon yaqin qolib qarz bo'lsa, ogohlantirish chiqadi.
+- **O'quvchilar sahifasi:** qarzdorlar, tugashiga 14 kun qolganlar, 7 kun ichida imtihonga kiradiganlar va hujjat kutayotganlar ro'yxati; jami qarz summasi.
 - **Daftardan import:** eski sotuvlarni ro'yxat qilib joylashtirasiz, dastur ularni avtomatik lead va to'lov qilib kiritadi.
 - **Xodimlar:** login va parollar, Admin yoki Menejer roli, xodimni o'chirib qo'yish. Menejer o'z parolini o'zi almashtiradi.
 

@@ -1,6 +1,7 @@
 import './globals.css';
 import { getSession } from '@/lib/http';
 import Nav from '@/components/Nav';
+import StackLabels from '@/components/StackLabels';
 
 export const metadata = { title: 'Bekzod Prava CRM' };
 export const viewport = { width: 'device-width', initialScale: 1 };
@@ -16,6 +17,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         {s && <Nav name={s.name} role={s.role} />}
         {children}
+        <StackLabels />
       </body>
     </html>
   );

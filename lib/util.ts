@@ -43,3 +43,19 @@ export function daysAgo(ymd: string): number {
   const a = Date.parse(todayTZ() + 'T00:00:00Z'), b = Date.parse(String(ymd).slice(0, 10) + 'T00:00:00Z');
   return Math.round((a - b) / 864e5);
 }
+
+// Boshlanish sanasiga oy va kun qo'shib tugash sanasini hisoblaydi (YYYY-MM-DD)
+export function addPeriod(start: string, months: number, days: number): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start || '')) return '';
+  const [y, m, d] = start.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1 + (months || 0), 1));
+  const last = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+  dt.setUTCDate(Math.min(d, last) + (days || 0));
+  return dt.toISOString().slice(0, 10);
+}
+export function durationText(months: number, days: number): string {
+  const p = [];
+  if (months) p.push(`${months} oy`);
+  if (days) p.push(`${days} kun`);
+  return p.join(' ') || '—';
+}

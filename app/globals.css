@@ -45,3 +45,4 @@ td.n,th.n{text-align:right;white-space:nowrap}
 @media(max-width:700px){.desk{display:none!important}.mob{display:block}}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:6px}
 .chips button{flex:none}
+@media(max-width:700px){table.stack thead{display:none}table.stack tr{display:block;border-bottom:1px solid var(--line);padding:8px 12px}table.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}table.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px;font-weight:700;text-align:left}table.stack td:first-child{display:block;text-align:left}table.stack td:first-child::before{content:none}}

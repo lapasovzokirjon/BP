@@ -6,7 +6,7 @@ import { api } from './api';
 export default function Nav({ name, role }: { name: string; role: string }) {
   const p = usePathname();
   const items = [
-    ['/', 'Voronka'], ['/?today=1', 'Bugungi ishlar'], ['/reports', 'Hisobot'], ['/import', 'Daftardan import'],
+    ['/', 'Voronka'], ['/students', "O'quvchilar"], ['/?today=1', 'Bugungi ishlar'], ['/reports', 'Hisobot'], ['/import', 'Daftardan import'],
     ['/users', role === 'admin' ? 'Xodimlar' : 'Profil'],
     ...(role === 'admin' ? [['/settings', 'Sozlamalar']] : []),
   ];

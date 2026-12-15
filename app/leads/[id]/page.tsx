@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/components/api';
+import StudyCard from '@/components/StudyCard';
 import { STAGES, METHODS, CATEGORIES, showPhone, som, fmtDate, fmtDateTime, todayTZ, daysAgo } from '@/lib/util';
 
 const META: Record<string, [string, string]> = {
@@ -64,6 +65,7 @@ export default function LeadPage({ params }: { params: { id: string } }) {
           <div style={{ fontSize: 17 }}><a href={'tel:+' + L.phone}>{showPhone(L.phone)}</a>{L.city ? ' · ' + L.city : ''}</div>
         </div>
         {total > 0 && <div className="card" style={{ background: '#ffd84a', border: 0, padding: '8px 14px' }}><div className="mut" style={{ color: '#4a4020' }}>To'langan</div><b style={{ fontSize: 20 }}>{som(total)}</b></div>}
+        {L.course_price != null && Number(L.course_price) - total > 0 && <div className="card" style={{ background: '#fdeceb', borderColor: '#d9362f', padding: '8px 14px' }}><div className="mut" style={{ color: '#8a1f1a' }}>Qarz</div><b style={{ fontSize: 20, color: '#d9362f' }}>{som(Number(L.course_price) - total)}</b></div>}
       </div>
       {msg && <p className="pill ok" style={{ display: 'block', padding: 10, borderRadius: 10, marginBottom: 10 }}>{msg}</p>}
       {err && <p className="err">{err}</p>}
@@ -82,8 +84,10 @@ export default function LeadPage({ params }: { params: { id: string } }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: 12 }}>
         <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+          <StudyCard lead={L} paid={total} isAdmin={me?.role === 'admin'} onChange={load} />
           <form className="card" onSubmit={savePay} style={{ borderColor: '#12a150', borderWidth: 2 }}>
             <h2>💰 To'lov qo'shish</h2>
+            {L.course_price != null && Number(L.course_price) - total > 0 && <button type="button" className="sm" onClick={() => setPay({ ...pay, amount: String(Number(L.course_price) - total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') })}>Qarzni to'liq yopish: {som(Number(L.course_price) - total)}</button>}
             <div className="grid2">
               <div><label>Summa (so'm)</label><input inputMode="numeric" placeholder="1 500 000" value={pay.amount}
                 onChange={e => { const n = Number(e.target.value.replace(/\D/g, '')); setPay({ ...pay, amount: n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : '' }); }} /></div>

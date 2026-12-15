@@ -12,6 +12,14 @@ export const GET = handle(async (req) => {
   const L = `(l.created_at at time zone 'Asia/Tashkent')::date between $1 and $2`;
   const P = `p.paid_at between $1 and $2`;
   const a = [from, to];
+  const debt = await one<any>(`select coalesce(sum(greatest(d,0)),0)::float8 as total, count(*) filter (where d>0)::int as debtors from (
+      select l.course_price - coalesce((select sum(amount) from payments p where p.lead_id=l.id),0) as d from leads l where l.course_price is not null) x`);
+  const byCourse = await q(`select c.name, count(l.id)::int as students,
+      coalesce(sum(l.course_price),0)::float8 as contract,
+      coalesce(sum((select coalesce(sum(amount),0) from payments p where p.lead_id=l.id)),0)::float8 as paid
+      from courses c join leads l on l.course_id=c.id
+      where (coalesce(l.study_start, (l.created_at at time zone 'Asia/Tashkent')::date)) between $1 and $2
+      group by c.name order by contract desc`, a);
   const [tot, rev, byCamp, byMgr, byDay, stages, meta] = await Promise.all([
     one<any>(`select count(*)::int as leads,
         count(*) filter (where exists(select 1 from payments p where p.lead_id=l.id))::int as buyers
@@ -32,5 +40,5 @@ export const GET = handle(async (req) => {
     q(`select stage, count(*)::int as n from leads l where ${L} group by stage`, a),
     q(`select meta_status as status, count(*)::int as n from payments p where ${P} group by 1`, a),
   ]);
-  return Response.json({ from, to, leads: tot.leads, buyersFromLeads: tot.buyers, ...rev, byCamp, byMgr, byDay, stages, meta });
+  return Response.json({ from, to, debt, byCourse, leads: tot.leads, buyersFromLeads: tot.buyers, ...rev, byCamp, byMgr, byDay, stages, meta });
 });

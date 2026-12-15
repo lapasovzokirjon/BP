@@ -1,12 +1,14 @@
 import { q, one, logEvent } from '@/lib/db';
 import { handle, body, requireUser, HttpError } from '@/lib/http';
-import { normPhone, STAGE_IDS, stageName, CATEGORIES } from '@/lib/util';
+import { normPhone, STAGE_IDS, stageName, CATEGORIES, som, fmtDate, todayTZ } from '@/lib/util';
 export const dynamic = 'force-dynamic';
 
 export const GET = handle(async (_req, { params }) => {
   await requireUser();
   const id = Number(params.id);
-  const lead = await one<any>('select l.*, u.name as assignee from leads l left join users u on u.id=l.assignee_id where l.id=$1', [id]);
+  const lead = await one<any>(`select l.*, l.course_price::float8 as course_price, l.study_start::text as study_start, l.study_end::text as study_end,
+    l.exam_date::text as exam_date, l.docs_given_at::text as docs_given_at, u.name as assignee, c.name as course
+    from leads l left join users u on u.id=l.assignee_id left join courses c on c.id=l.course_id where l.id=$1`, [id]);
   if (!lead) throw new HttpError(404, 'Lead topilmadi');
   const [events, payments] = await Promise.all([
     q('select e.id,e.kind,e.text,e.created_at,u.name as user from events e left join users u on u.id=e.user_id where e.lead_id=$1 order by e.id desc', [id]),
@@ -38,6 +40,37 @@ export const PATCH = handle(async (req, { params }) => {
     const u = b.assignee_id ? await one<any>('select name from users where id=$1', [b.assignee_id]) : null;
     set('assignee_id', b.assignee_id || null);
     await logEvent(id, me.id, 'assign', `Mas'ul: ${u?.name || 'yo\'q'}`);
+  }
+  const D = (v: any) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+  if ('course_id' in b) {
+    const c = b.course_id ? await one<any>('select id,name,price::float8 as price from courses where id=$1', [Number(b.course_id)]) : null;
+    set('course_id', c?.id ?? null);
+    if (!('course_price' in b)) set('course_price', c ? c.price : null);
+    if ((c?.id ?? null) !== lead.course_id) await logEvent(id, me.id, 'course', c ? `Kurs: ${c.name}` : 'Kurs olib tashlandi');
+  }
+  if ('course_price' in b) {
+    const pr = b.course_price === null || b.course_price === '' ? null : Number(String(b.course_price).replace(/\D/g, '')) || 0;
+    set('course_price', pr);
+    if (pr !== null && Number(lead.course_price) !== pr && lead.course_price != null) await logEvent(id, me.id, 'course', `Kurs narxi: ${som(pr)}`);
+  }
+  if ('study_start' in b) set('study_start', D(b.study_start));
+  if ('study_end' in b) set('study_end', D(b.study_end));
+  if ('exam_date' in b) {
+    set('exam_date', D(b.exam_date));
+    if (D(b.exam_date)) await logEvent(id, me.id, 'course', `Imtihon sanasi: ${fmtDate(b.exam_date)}`);
+  }
+  if ('docs_given' in b) {
+    if (b.docs_given) {
+      // Qarz bo'lsa hujjat berilmaydi (admin "force" bilan istisno qila oladi)
+      const r = await one<any>('select coalesce(l.course_price,0)::float8 as price, coalesce((select sum(amount) from payments p where p.lead_id=l.id),0)::float8 as paid from leads l where l.id=$1', [id]);
+      const debt = (r?.price || 0) - (r?.paid || 0);
+      if (debt > 0 && !(b.force && me.role === 'admin')) throw new HttpError(409, `Qarz bor: ${som(debt)}. Avval qarzni yoping.`);
+      set('docs_given_at', todayTZ());
+      await logEvent(id, me.id, 'course', debt > 0 ? `Hujjat berildi (qarz bilan: ${som(debt)}, admin ruxsati)` : 'Hujjat berildi, qarz yo\'q');
+    } else {
+      set('docs_given_at', null);
+      await logEvent(id, me.id, 'course', 'Hujjat berilgani bekor qilindi');
+    }
   }
   if (!sets.length) return Response.json({ ok: true });
   args.push(id);

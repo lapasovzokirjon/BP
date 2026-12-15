@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@/components/api';
+import CoursesEditor from '@/components/CoursesEditor';
 
 export default function Settings() {
   const [s, setS] = useState<any>(null), [f, setF] = useState<any>({}), [err, setErr] = useState(''), [msg, setMsg] = useState('');
@@ -24,6 +25,8 @@ export default function Settings() {
       <h1>Sozlamalar</h1>
       {msg && <p className="pill ok" style={{ display: 'block', padding: 10, borderRadius: 10 }}>{msg}</p>}
       {err && <p className="err">{err}</p>}
+
+      <CoursesEditor />
 
       <div className="card" style={{ marginBottom: 12 }}>
         <h2>Meta (Purchase)</h2>

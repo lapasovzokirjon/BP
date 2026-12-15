@@ -33,6 +33,24 @@ const SCHEMA = [
     user_id int references users(id) on delete set null, meta_status text not null default 'pending',
     meta_error text, created_at timestamptz not null default now())`,
   `create index if not exists payments_lead on payments(lead_id)`,
+  `create table if not exists courses(
+    id serial primary key, name text not null, price bigint not null default 0,
+    months int not null default 0, days int not null default 0, active boolean not null default true,
+    sort int not null default 0, created_at timestamptz not null default now())`,
+  `alter table leads add column if not exists course_id int references courses(id) on delete set null`,
+  `alter table leads add column if not exists course_price bigint`,
+  `alter table leads add column if not exists study_start date`,
+  `alter table leads add column if not exists study_end date`,
+  `alter table leads add column if not exists exam_date date`,
+  `alter table leads add column if not exists docs_given_at date`,
+  // Boshlang'ich kurslar (faqat jadval bo'sh bo'lsa; keyin Sozlamalarda o'zgartiriladi)
+  `insert into courses(name,price,months,days,sort)
+    select * from (values
+      ('B toifa', 5800000::bigint, 2, 20, 1),
+      ('B toifa (nazariy + amaliy)', 7000000::bigint, 2, 20, 2),
+      ('B toifa (to''liq paket)', 8000000::bigint, 5, 20, 3),
+      ('Express: nazariy imtihonga tayyorlov', 1500000::bigint, 0, 12, 4)) v
+    where not exists (select 1 from courses)`,
 ];
 
 export async function q<T = Row>(text: string, params: any[] = []): Promise<T[]> {
