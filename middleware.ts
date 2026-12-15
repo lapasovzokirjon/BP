@@ -1,13 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { readToken, COOKIE } from './lib/token';
+import { COOKIE } from './lib/token';
 
-const OPEN = ['/login', '/api/auth/login', '/api/bot/'];
+// Bu yerda faqat cookie borligi tekshiriladi; to'liq tekshiruv har bir API so'rovida bo'ladi
+const OPEN = ['/login', '/api/auth/', '/api/bot/'];
 
-export async function middleware(req: NextRequest) {
+export function middleware(req: NextRequest) {
   const p = req.nextUrl.pathname;
   if (OPEN.some(o => p.startsWith(o))) return NextResponse.next();
-  const s = await readToken(req.cookies.get(COOKIE)?.value);
-  if (!s) {
+  if (!req.cookies.get(COOKIE)?.value) {
     if (p.startsWith('/api/')) return NextResponse.json({ error: 'Tizimga kiring' }, { status: 401 });
     const u = new URL('/login', req.url);
     if (p !== '/') u.searchParams.set('next', p);

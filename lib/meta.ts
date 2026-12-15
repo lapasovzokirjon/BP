@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { daysAgo, todayTZ } from './util';
+import { getSetting } from './settings';
 
 const h = (v: any) => crypto.createHash('sha256').update(String(v).trim().toLowerCase()).digest('hex');
 
@@ -12,15 +13,15 @@ export type MetaResult = { status: 'sent' | 'error' | 'csv' | 'skipped'; error?:
  * - event_id = purchase_<to'lov id> -> qayta yuborilsa ham Meta ikki marta sanamaydi
  */
 export async function sendPurchase(lead: any, pay: { id: number; amount: number; paid_at: string }): Promise<MetaResult> {
-  const PIXEL = process.env.META_PIXEL_ID, TOKEN = process.env.META_ACCESS_TOKEN;
-  if (!PIXEL || !TOKEN) return { status: 'skipped', error: 'META_PIXEL_ID / META_ACCESS_TOKEN sozlanmagan' };
+  const PIXEL = await getSetting('meta_pixel_id'), TOKEN = await getSetting('meta_access_token');
+  if (!PIXEL || !TOKEN) return { status: 'skipped', error: 'Pixel ID / token kiritilmagan (Sozlamalar)' };
   const day = String(pay.paid_at).slice(0, 10);
   const age = daysAgo(day);
   if (age > 7) return { status: 'csv', error: "To'lov 7 kundan eski: Export -> Purchase CSV orqali yuklang" };
   const now = Math.floor(Date.now() / 1000);
   const event_time = day === todayTZ() || age < 0 ? now : Math.min(now, Math.floor(Date.parse(day + 'T12:00:00+05:00') / 1000));
 
-  const source = process.env.META_ACTION_SOURCE || 'website';
+  const source = (await getSetting('meta_action_source')) || 'website';
   const ud: any = { country: [h('uz')], external_id: [h('lead_' + lead.id)] };
   if (lead.phone) ud.ph = [h(lead.phone)];
   if (lead.first_name) ud.fn = [h(lead.first_name)];
@@ -36,9 +37,10 @@ export async function sendPurchase(lead: any, pay: { id: number; amount: number;
     event_name: 'Purchase', event_time, event_id: 'purchase_' + pay.id, action_source: source,
     user_data: ud, custom_data: { value: Number(pay.amount), currency: 'UZS' },
   };
-  if (source === 'website') ev.event_source_url = process.env.META_EVENT_SOURCE_URL || process.env.APP_URL;
+  if (source === 'website') ev.event_source_url = (await getSetting('meta_event_source_url')) || (await getSetting('app_url')) || 'https://bekzod-prava.vercel.app';
   const payload: any = { data: [ev] };
-  if (process.env.META_TEST_EVENT_CODE) payload.test_event_code = process.env.META_TEST_EVENT_CODE;
+  const tec = await getSetting('meta_test_event_code');
+  if (tec) payload.test_event_code = tec;
 
   try {
     const r = await fetch(`https://graph.facebook.com/v21.0/${PIXEL}/events?access_token=${encodeURIComponent(TOKEN)}`, {

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { q, one } from '@/lib/db';
 import { handle, body, HttpError } from '@/lib/http';
 import { signSession, COOKIE } from '@/lib/token';
+import { authSecret } from '@/lib/settings';
 
 export const POST = handle(async (req) => {
   const { login, password } = await body(req);
@@ -18,7 +19,7 @@ export const POST = handle(async (req) => {
   }
   if (!u || !(await bcrypt.compare(String(password), u.pass_hash))) throw new HttpError(401, "Login yoki parol noto'g'ri");
   if (!u.active) throw new HttpError(403, 'Hisobingiz o\'chirilgan');
-  const token = await signSession({ id: u.id, name: u.name, role: u.role });
+  const token = await signSession({ id: u.id, name: u.name, role: u.role }, await authSecret());
   cookies().set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
   return Response.json({ ok: true });
 });

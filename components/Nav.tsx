@@ -8,6 +8,7 @@ export default function Nav({ name, role }: { name: string; role: string }) {
   const items = [
     ['/', 'Voronka'], ['/?today=1', 'Bugungi ishlar'], ['/reports', 'Hisobot'], ['/import', 'Daftardan import'],
     ['/users', role === 'admin' ? 'Xodimlar' : 'Profil'],
+    ...(role === 'admin' ? [['/settings', 'Sozlamalar']] : []),
   ];
   const logout = async () => { await api('/api/auth/logout', { method: 'POST' }).catch(() => {}); location.href = '/login'; };
   return (

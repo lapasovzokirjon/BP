@@ -22,43 +22,21 @@ Telefon va kompyuterda ishlaydi. Next.js + PostgreSQL. Vercel'da bepul tarifda h
 
 ---
 
-## O'rnatish (taxminan 15 daqiqa)
+## O'rnatish (taxminan 5 daqiqa)
 
-### 1. Baza (bepul)
-1. https://neon.tech saytida ro'yxatdan o'ting va **Create project** tugmasini bosing (region: Frankfurt).
-2. **Connection string**'ni nusxalab oling (`postgres://...neon.tech/...?sslmode=require`).
+1. https://vercel.com/new sahifasida GitHub'dagi **BP** repozitoriyini tanlab, **Import → Deploy** qiling. Hech qanday sozlama kiritish shart emas.
+2. Loyiha ichida **Storage → Create Database → Neon (Postgres)** ni tanlab, **Connect** qiling. `DATABASE_URL` avtomatik qo'shiladi.
+3. **Deployments → ⋯ → Redeploy** qiling.
+4. CRM manzilini oching. Birinchi ochilishda **admin yaratish** oynasi chiqadi: ism, login va parolni o'zingiz kiritasiz.
+5. **Sozlamalar** bo'limida Meta Pixel ID va Conversions API tokenini kiriting. Telegram bot uchun manzil va kalit ham shu yerda ko'rinadi.
+6. **Xodimlar** bo'limida menejerlarni qo'shing.
 
-   Vercel ichida **Storage → Create → Neon Postgres** orqali ham ochsa bo'ladi: unda `DATABASE_URL` avtomatik qo'shiladi.
-
-Jadvallar birinchi kirishda avtomatik yaratiladi, qo'lda hech narsa qilish shart emas.
-
-### 2. Kodni GitHub'ga joylash
-1. GitHub'da yangi **private** repozitoriy oching.
-2. Shu papkadagi barcha fayllarni unga yuklang (`node_modules` shart emas).
-
-### 3. Vercel
-1. https://vercel.com → **Add New → Project** → repozitoriyni tanlang.
-2. **Environment Variables** bo'limiga `.env.example` faylidagi qiymatlarni kiriting:
-
-| O'zgaruvchi | Nima yoziladi |
-|---|---|
-| `DATABASE_URL` | Neon connection string |
-| `AUTH_SECRET` | 40+ belgili tasodifiy satr (masalan, https://generate-secret.vercel.app/64) |
-| `ADMIN_LOGIN`, `ADMIN_PASSWORD` | Birinchi admin uchun login va parol |
-| `BOT_API_KEY` | Bot uchun maxfiy kalit (o'zingiz o'ylab topasiz, 20+ belgi) |
-| `APP_URL` | CRM manzili, masalan `https://bekzod-crm.vercel.app` |
-| `META_PIXEL_ID`, `META_ACCESS_TOKEN` | Hozir botingizda ishlatilayotgan pixel ID va token |
-| `META_EVENT_SOURCE_URL` | `https://bekzod-prava.vercel.app` |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | To'lov xabari boradigan guruh uchun (ixtiyoriy) |
-
-3. **Deploy** tugmasini bosing, keyin CRM manzilini oching va `ADMIN_LOGIN` / `ADMIN_PASSWORD` bilan kiring.
-4. **Xodimlar** bo'limida menejerlarni qo'shing. Ularga yangi lead'lar avtomatik taqsimlanadi.
-5. **Profil** bo'limida admin parolini almashtiring.
+Maxfiy kalitlar (sessiya kaliti, bot kaliti) avtomatik yaratiladi va bazada saqlanadi. Xohlasangiz, ularni Vercel'ning Environment Variables bo'limida ham berishingiz mumkin (`.env.example`ga qarang). Vercel'dagi qiymat bazadagidan ustun turadi.
 
 ### 4. Meta'ni tekshirish
-1. Events Manager → pixel → **Test events** bo'limida kodni oling va Vercel'ga `META_TEST_EVENT_CODE` qilib qo'shing (keyin Redeploy).
+1. Events Manager → pixel → **Test events** bo'limida kodni oling va CRM'dagi **Sozlamalar → Test event code** maydoniga kiriting.
 2. Istalgan lead'ga 1 000 so'm to'lov qo'shing: Test events'da Purchase paydo bo'lishi kerak.
-3. Tekshirib bo'lgach `META_TEST_EVENT_CODE`ni o'chiring, Redeploy qiling va sinov to'lovini o'chirib tashlang.
+3. Tekshirib bo'lgach, Test event code'ni o'chiring va sinov to'lovini ham o'chirib tashlang.
 
 > Muhim: CRM ishga tushgach, Telegram'dagi eski "To'lov tushdi" tugmasidan foydalanishni to'xtating. To'lovni faqat CRM'da kiriting, aks holda bitta sotuv Meta'ga ikki marta ketadi.
 
@@ -68,7 +46,7 @@ Jadvallar birinchi kirishda avtomatik yaratiladi, qo'lda hech narsa qilish shart
 
 Bot lead'ni guruhga yuborgan joyda CRM'ga ham bitta so'rov yuborsin. CRM lead ID va havolani qaytaradi. Guruhdagi tugma o'sha havolaga olib borsin.
 
-**So'rov:** `POST {APP_URL}/api/bot/lead`, header: `x-api-key: BOT_API_KEY`
+**So'rov:** `POST {CRM manzili}/api/bot/lead`, header: `x-api-key: <kalit>` (manzil va kalit CRM'dagi **Sozlamalar** sahifasida)
 
 ```json
 {
@@ -121,4 +99,4 @@ Agar CRM javob bermasa (masalan, internet uzilsa), bot lead'ni guruhga baribir y
 - Parollar bcrypt bilan shifrlangan holda saqlanadi, sessiya 30 kun davom etadi.
 - O'chirib qo'yilgan xodim keyingi so'rovdayoq tizimdan chiqariladi.
 - Lead va to'lovni faqat admin o'chira oladi.
-- `BOT_API_KEY` va `AUTH_SECRET`ni hech kimga bermang va kodga yozib qo'ymang (faqat Vercel sozlamalarida tursin).
+- Bot kaliti va Meta tokenini hech kimga bermang. Kalit tarqalib ketsa, Sozlamalar → "Yangi kalit yaratish" orqali almashtiring.

@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { COOKIE, readToken, Session } from './token';
 import { one } from './db';
+import { authSecret } from './settings';
 
 export class HttpError extends Error {
   status: number;
@@ -19,7 +20,9 @@ export function handle(fn: (req: Request, ctx: any) => Promise<Response>) {
 }
 
 export async function getSession(): Promise<Session | null> {
-  return readToken(cookies().get(COOKIE)?.value);
+  const t = cookies().get(COOKIE)?.value;
+  if (!t) return null;
+  try { return await readToken(t, await authSecret()); } catch { return null; }
 }
 
 // Har so'rovda foydalanuvchi hali faolligini tekshiradi (o'chirilgan xodim kira olmaydi)
