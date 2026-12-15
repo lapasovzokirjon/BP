@@ -6,7 +6,7 @@ import StudyCard from '@/components/StudyCard';
 import { STAGES, METHODS, CATEGORIES, showPhone, som, fmtDate, fmtDateTime, todayTZ, daysAgo } from '@/lib/util';
 
 const META: Record<string, [string, string]> = {
-  sent: ['ok', "Meta'ga ketdi"], csv: ['warn', 'CSV orqali yuklang'], error: ['bad', 'Meta xato'], skipped: ['', 'Meta sozlanmagan'], pending: ['', 'Kutilmoqda'],
+  sent: ['ok', "Meta'ga ketdi"], csv: ['warn', 'CSV orqali yuklang'], error: ['bad', 'Meta xato'], skipped: ['warn', "Bot havolasi yo'q"], pending: ['', 'Kutilmoqda'],
 };
 const toLocalInput = (s: any) => { if (!s) return ''; const d = new Date(s); const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
@@ -16,7 +16,7 @@ export default function LeadPage({ params }: { params: { id: string } }) {
   const [err, setErr] = useState(''), [msg, setMsg] = useState('');
   const [f, setF] = useState<any>({}), [edit, setEdit] = useState(false);
   const [pay, setPay] = useState({ amount: '', paid_at: todayTZ(), method: 'Naqd' }), [payBusy, setPayBusy] = useState(false);
-  const [comment, setComment] = useState(''), [lostAsk, setLostAsk] = useState(false), [lostReason, setLostReason] = useState('');
+  const [botLink, setBotLink] = useState(''), [comment, setComment] = useState(''), [lostAsk, setLostAsk] = useState(false), [lostReason, setLostReason] = useState('');
 
   const load = async () => {
     try { const j = await api('/api/leads/' + id); setD(j); setF(j.lead); setErr(''); } catch (x: any) { setErr(x.message); }
@@ -88,6 +88,15 @@ export default function LeadPage({ params }: { params: { id: string } }) {
           <StudyCard lead={L} paid={total} isAdmin={me?.role === 'admin'} onChange={load} />
           <form className="card" onSubmit={savePay} style={{ borderColor: '#12a150', borderWidth: 2 }}>
             <h2>💰 To'lov qo'shish</h2>
+            {L.has_bot
+              ? <p className="pill ok" style={{ display: 'block', padding: 8, whiteSpace: 'normal', marginTop: 0 }}>✓ Meta Purchase bot orqali ketadi (Telegramdagi "To'lov tushdi" tugmasi bilan bir xil). Telegramda tugmani qayta bosmang.</p>
+              : <div style={{ background: 'var(--warnS)', padding: 10, borderRadius: 2, marginBottom: 8 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--warn)' }}>Meta'ga ketishi uchun Telegramdagi "💰 To'lov tushdi" tugmasi havolasini shu yerga qo'ying</div>
+                <div className="row" style={{ marginTop: 6 }}>
+                  <input placeholder="https://bekzod-prava.vercel.app/purchase/..." value={botLink} onChange={e => setBotLink(e.target.value)} style={{ flex: 1, width: 'auto' }} />
+                  <button type="button" className="sm blue" disabled={!botLink.trim()} onClick={async () => { await patch({ bot_link: botLink.trim() }, 'Havola ulandi'); setBotLink(''); }}>Ulash</button>
+                </div>
+              </div>}
             {L.course_price != null && Number(L.course_price) - total > 0 && <button type="button" className="sm" onClick={() => setPay({ ...pay, amount: String(Number(L.course_price) - total).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') })}>Qarzni to'liq yopish: {som(Number(L.course_price) - total)}</button>}
             <div className="grid2">
               <div><label>Summa (so'm)</label><input inputMode="numeric" placeholder="1 500 000" value={pay.amount}

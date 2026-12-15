@@ -53,3 +53,33 @@ export async function sendPurchase(lead: any, pay: { id: number; amount: number;
     return { status: 'error', error: e?.message || 'Tarmoq xatosi' };
   }
 }
+
+/**
+ * Purchase'ni mavjud bot (bekzod-prava) orqali yuboradi: botning /api/purchase manziliga
+ * lead havolasidagi imzolangan kod va summa jo'natiladi. Meta tokeni botda qoladi.
+ */
+export async function sendViaBot(botToken: string, amount: number): Promise<MetaResult> {
+  const base = ((await getSetting('bot_base_url')) || 'https://bekzod-prava.vercel.app').replace(/\/+$/, '');
+  try {
+    const r = await fetch(base + '/api/purchase', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: botToken, amount: Number(amount) }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const j: any = await r.json().catch(() => ({}));
+    if (r.ok && j.success) return { status: 'sent' };
+    return { status: 'error', error: 'Bot: ' + (j.error || 'HTTP ' + r.status) };
+  } catch (e: any) {
+    return { status: 'error', error: 'Bot bilan aloqa yo\'q: ' + (e?.message || '') };
+  }
+}
+
+// Qaysi yo'l bilan yuborishni tanlaydi: 7 kundan eski -> CSV; bot havolasi bor -> bot; Meta sozlangan -> to'g'ridan-to'g'ri
+export async function sendPurchaseAuto(lead: any, pay: { id: number; amount: number; paid_at: string }): Promise<MetaResult> {
+  const age = daysAgo(String(pay.paid_at).slice(0, 10));
+  if (age > 7) return { status: 'csv', error: "To'lov 7 kundan eski: Hisobot -> Purchase CSV orqali yuklang" };
+  if (lead.bot_token) return sendViaBot(lead.bot_token, pay.amount);
+  const direct = await sendPurchase(lead, pay);
+  if (direct.status === 'skipped') return { status: 'skipped', error: "Bot havolasi yo'q: lead kartasiga Telegramdagi \"To'lov tushdi\" havolasini qo'ying" };
+  return direct;
+}

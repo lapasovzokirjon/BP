@@ -1,6 +1,6 @@
 import { q, one, logEvent } from '@/lib/db';
 import { handle, body, requireUser, HttpError } from '@/lib/http';
-import { normPhone, STAGE_IDS, stageName, CATEGORIES, som, fmtDate, todayTZ } from '@/lib/util';
+import { normPhone, STAGE_IDS, stageName, CATEGORIES, som, fmtDate, todayTZ, parseBotToken } from '@/lib/util';
 export const dynamic = 'force-dynamic';
 
 export const GET = handle(async (_req, { params }) => {
@@ -14,6 +14,7 @@ export const GET = handle(async (_req, { params }) => {
     q('select e.id,e.kind,e.text,e.created_at,u.name as user from events e left join users u on u.id=e.user_id where e.lead_id=$1 order by e.id desc', [id]),
     q('select p.id,p.amount::float8 as amount,p.paid_at::text as paid_at,p.method,p.meta_status,p.meta_error,p.created_at,u.name as user from payments p left join users u on u.id=p.user_id where p.lead_id=$1 order by p.paid_at desc, p.id desc', [id]),
   ]);
+  lead.has_bot = !!lead.bot_token; delete lead.bot_token;
   return Response.json({ lead, events, payments });
 });
 
@@ -40,6 +41,15 @@ export const PATCH = handle(async (req, { params }) => {
     const u = b.assignee_id ? await one<any>('select name from users where id=$1', [b.assignee_id]) : null;
     set('assignee_id', b.assignee_id || null);
     await logEvent(id, me.id, 'assign', `Mas'ul: ${u?.name || 'yo\'q'}`);
+  }
+  if ('bot_link' in b) {
+    if (!b.bot_link) set('bot_token', null);
+    else {
+      const t = parseBotToken(b.bot_link);
+      if (!t) throw new HttpError(400, "Havola noto'g'ri: Telegramdagi \"To'lov tushdi\" tugmasi havolasini qo'ying");
+      set('bot_token', t);
+      await logEvent(id, me.id, 'system', "Bot to'lov havolasi ulandi (Purchase bot orqali ketadi)");
+    }
   }
   const D = (v: any) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
   if ('course_id' in b) {

@@ -43,6 +43,7 @@ const SCHEMA = [
   `alter table leads add column if not exists study_end date`,
   `alter table leads add column if not exists exam_date date`,
   `alter table leads add column if not exists docs_given_at date`,
+  `alter table leads add column if not exists bot_token text`,
   // Boshlang'ich kurslar (faqat jadval bo'sh bo'lsa; keyin Sozlamalarda o'zgartiriladi)
   `insert into courses(name,price,months,days,sort)
     select * from (values

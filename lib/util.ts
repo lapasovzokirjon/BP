@@ -59,3 +59,13 @@ export function durationText(months: number, days: number): string {
   if (days) p.push(`${days} kun`);
   return p.join(' ') || '—';
 }
+
+// Botdagi "To'lov tushdi" havolasidan imzolangan kodni ajratib oladi
+export function parseBotToken(v: any): string | null {
+  const s = String(v ?? '').trim();
+  if (!s) return null;
+  const m = s.match(/\/purchase\/([A-Za-z0-9_\-]+\.[a-f0-9]{64})/);
+  if (m) return m[1];
+  if (/^[A-Za-z0-9_\-]+\.[a-f0-9]{64}$/.test(s)) return s;
+  return null;
+}
