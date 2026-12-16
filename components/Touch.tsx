@@ -15,7 +15,7 @@ const RESULTS: { t: string; next: () => Date | null; stage?: string; cls?: strin
 ];
 const toLocal = (d: Date | null) => { if (!d) return ''; const p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 
-export default function Touch({ id, onDone }: { id: string | number; onDone: (msg: string) => void }) {
+export default function Touch({ id, onDone, bare }: { id: string | number; onDone: (msg: string) => void; bare?: boolean }) {
   const [pick, setPick] = useState<number | null>(null), [when, setWhen] = useState(''), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const choose = (i: number) => { setPick(i); setWhen(toLocal(RESULTS[i].next())); setErr(''); };
   const save = async () => {
@@ -29,8 +29,8 @@ export default function Touch({ id, onDone }: { id: string | number; onDone: (ms
     setBusy(false);
   };
   return (
-    <div className="card" style={{ borderTop: '3px solid #2fc6f6' }}>
-      <h2>📞 Qayta aloqa natijasi</h2>
+    <div className={bare ? '' : 'card'} style={bare ? {} : { borderTop: '3px solid #2fc6f6' }}>
+      {!bare && <h2>📞 Qayta aloqa natijasi</h2>}
       <div className="row touch" style={{ gap: 6 }}>
         {RESULTS.map((r, i) => <button key={r.t} type="button" className={'sm ' + (r.cls || '')} onClick={() => choose(i)}
           style={pick === i ? { background: '#2fc6f6', borderColor: '#2fc6f6', color: '#fff' } : {}}>{r.t}</button>)}
