@@ -54,8 +54,8 @@ export default function Reports() {
           <div className="row mut" style={{ justifyContent: 'space-between' }}><span>{fmtDate(r.from)}</span><span>{fmtDate(r.to)}</span></div>
         </div>
 
+        <SourceTabs r={r} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', gap: 12, marginBottom: 12 }}>
-          <Table title="Reklama kampaniyalari (utm_campaign)" rows={r.byCamp} />
           <Table title="Xodimlar" rows={r.byMgr} />
         </div>
 
@@ -89,4 +89,21 @@ function Table({ title, rows }: { title: string; rows: any[] }) {
       <td>{x.name}</td><td className="n">{x.leads}</td><td className="n">{x.buyers}</td>
       <td className="n">{x.leads ? Math.round(x.buyers / x.leads * 100) : 0}%</td><td className="n">{som(x.revenue)}</td></tr>)}</tbody>
   </table></div></div>;
+}
+
+function SourceTabs({ r }: { r: any }) {
+  const tabs: [string, string, any[]][] = [['ch', 'Kanal', r.byChannel], ['camp', 'Kampaniya', r.byCamp], ['ad', 'Reklama', r.byAd], ['cr', 'Kreativ / auditoriya', r.byCreative]];
+  const [t, setT] = useState('ch');
+  const rows = tabs.find(x => x[0] === t)![2] || [];
+  return <div className="card scroll" style={{ marginBottom: 12 }}>
+    <div className="row" style={{ marginBottom: 10 }}><h2 style={{ margin: 0, marginRight: 'auto' }}>Qaysi reklamadan keldi</h2>
+      {tabs.map(([k, n]) => <button key={k} className="sm" onClick={() => setT(k)} style={t === k ? { background: '#2fc6f6', borderColor: '#2fc6f6', color: '#fff' } : {}}>{n}</button>)}</div>
+    <table className="stack">
+      <thead><tr><th>Nomi</th><th className="n">Lead</th><th className="n">Sotuv</th><th className="n">Konversiya</th><th className="n">Tushum</th><th className="n">Qarz</th></tr></thead>
+      <tbody>{rows.length === 0 ? <tr><td colSpan={6} className="mut">Ma'lumot yo'q</td></tr> : rows.map((x: any) => <tr key={x.name}>
+        <td>{x.name}</td><td className="n">{x.leads}</td><td className="n">{x.buyers}</td>
+        <td className="n">{x.leads ? Math.round(x.buyers / x.leads * 100) : 0}%</td><td className="n">{som(x.revenue)}</td>
+        <td className="n" style={{ color: x.debt > 0 ? 'var(--bad)' : 'inherit' }}>{x.debt != null ? som(x.debt) : '—'}</td></tr>)}</tbody>
+    </table>
+  </div>;
 }

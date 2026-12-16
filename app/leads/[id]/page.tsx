@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/components/api';
 import StudyCard from '@/components/StudyCard';
+import Touch from '@/components/Touch';
+import { SourceBadge } from '@/components/SourceBadge';
 import { STAGES, METHODS, CATEGORIES, showPhone, som, fmtDate, fmtDateTime, todayTZ, daysAgo } from '@/lib/util';
 
 const META: Record<string, [string, string]> = {
@@ -85,6 +87,7 @@ export default function LeadPage({ params }: { params: { id: string } }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: 12 }}>
         <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+          <Touch id={id} onDone={(m: string) => { flash(m); load(); }} />
           <StudyCard lead={L} paid={total} isAdmin={me?.role === 'admin'} onChange={load} />
           <form className="card" onSubmit={savePay} style={{ borderColor: '#12a150', borderWidth: 2 }}>
             <h2>💰 To'lov qo'shish</h2>
@@ -141,6 +144,13 @@ export default function LeadPage({ params }: { params: { id: string } }) {
 
         <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
           <div className="card">
+            <div style={{ background: '#f5f7f8', borderRadius: 4, padding: 10, marginBottom: 12 }}>
+              <div className="row" style={{ marginBottom: 6 }}><b style={{ marginRight: 'auto' }}>📣 Qayerdan keldi</b><SourceBadge l={L} /></div>
+              <table><tbody>
+                {[['Kanal', L.utm_source || L.source], ['Kampaniya', L.utm_campaign], ['Reklama', L.utm_content], ['Kreativ / auditoriya', L.utm_term], ['Kelgan vaqti', fmtDateTime(L.created_at)]]
+                  .filter(r => r[1]).map(r => <tr key={r[0]}><th style={{ width: '40%', background: 'none' }}>{r[0]}</th><td>{r[1]}</td></tr>)}
+              </tbody></table>
+            </div>
             <div className="row"><h2 style={{ marginRight: 'auto' }}>Ma'lumotlar</h2>{!edit && <button className="sm" onClick={() => setEdit(true)}>Tahrirlash</button>}</div>
             {edit ? <>
               <div className="grid2">
@@ -154,7 +164,7 @@ export default function LeadPage({ params }: { params: { id: string } }) {
               <label>Izoh</label><textarea value={f.note} onChange={setFld('note')} />
               <div className="row" style={{ marginTop: 10 }}><button className="pri" onClick={saveInfo}>Saqlash</button><button onClick={() => { setF(L); setEdit(false); }}>Bekor</button></div>
             </> : <table><tbody>
-              {[['Toifa', L.category], ['Guvohnoma', L.license], ['Manba', L.source], ['UTM source', L.utm_source], ['Kampaniya', L.utm_campaign], ['Reklama', L.utm_content], ['Auditoriya / kreativ', L.utm_term], ['Rad sababi', L.stage === 'lost' ? L.lost_reason : ''], ['Izoh', L.note]]
+              {[['Toifa', L.category], ['Guvohnoma', L.license], ['Rad sababi', L.stage === 'lost' ? L.lost_reason : ''], ['Izoh', L.note]]
                 .filter(r => r[1]).map(r => <tr key={r[0]}><th style={{ width: '40%' }}>{r[0]}</th><td style={{ whiteSpace: 'pre-wrap' }}>{r[1]}</td></tr>)}
               <tr><th>Meta moslik</th><td>{L.fbc || L.fbp ? <span className="pill ok">fbc/fbp bor</span> : <span className="pill">faqat telefon</span>}</td></tr>
             </tbody></table>}
@@ -166,7 +176,7 @@ export default function LeadPage({ params }: { params: { id: string } }) {
               <input placeholder="Izoh yozing: qo'ng'iroq natijasi, kelishuv…" value={comment} onChange={e => setComment(e.target.value)} style={{ flex: 1, width: 'auto' }} />
               <button className="pri" disabled={!comment.trim()}>Qo'shish</button>
             </form>
-            {d.events.map((e: any) => <div key={e.id} style={{ borderLeft: `3px solid ${e.kind === 'comment' ? '#2f6fed' : e.kind === 'payment' ? '#12a150' : '#c3ccd8'}`, padding: '4px 0 4px 10px', marginBottom: 8 }}>
+            {d.events.map((e: any) => <div key={e.id} style={{ borderLeft: `3px solid ${e.kind === 'comment' || e.kind === 'touch' ? '#2fc6f6' : e.kind === 'payment' ? '#12a150' : '#c3ccd8'}`, padding: '4px 0 4px 10px', marginBottom: 8 }}>
               <div style={{ whiteSpace: 'pre-wrap' }}>{e.text}</div>
               <div className="mut">{e.user || 'Tizim'} · {fmtDateTime(e.created_at)}</div>
             </div>)}

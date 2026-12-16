@@ -18,7 +18,11 @@ const Icon = ({ n }: { n: string }) => <svg viewBox="0 0 24 24" width="20" heigh
 
 export default function Nav({ name, role }: { name: string; role: string }) {
   const p = usePathname(), sp = useSearchParams();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false), [cnt, setCnt] = useState<any>(null);
+  useEffect(() => {
+    const f = () => api('/api/me').then(j => setCnt(j.counts)).catch(() => {});
+    f(); const i = setInterval(f, 60000); return () => clearInterval(i);
+  }, [p]);
   useEffect(() => { setOpen(false); }, [p, sp]);
   const today = p === '/' && sp.get('today') === '1';
   const items: [string, string, string, boolean][] = [
@@ -42,7 +46,7 @@ export default function Nav({ name, role }: { name: string; role: string }) {
       </header>
       <aside className={'side' + (open ? ' open' : '')}>
         <nav>
-          {items.map(([h, t, ic, on]) => <Link key={h} href={h} className={on ? 'on' : ''}><Icon n={ic} /><span>{t}</span></Link>)}
+          {items.map(([h, t, ic, on]) => <Link key={h} href={h} className={on ? 'on' : ''}><Icon n={ic} /><span>{t}</span>{h === '/?today=1' && cnt?.due > 0 && <span className="badge" title={`${cnt.overdue} tasi kechikkan`}>{cnt.due}</span>}{h === '/' && cnt?.fresh > 0 && <span className="badge" style={{ background: '#2fc6f6' }} title="Yangi leadlar">{cnt.fresh}</span>}</Link>)}
         </nav>
         <button className="logout" onClick={logout}><Icon n="out" /><span>Chiqish</span></button>
       </aside>

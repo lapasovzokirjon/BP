@@ -63,7 +63,14 @@ export const PATCH = handle(async (req, { params }) => {
     set('course_price', pr);
     if (pr !== null && Number(lead.course_price) !== pr && lead.course_price != null) await logEvent(id, me.id, 'course', `Kurs narxi: ${som(pr)}`);
   }
-  if ('study_start' in b) set('study_start', D(b.study_start));
+  if ('study_start' in b) {
+    set('study_start', D(b.study_start));
+    // O'qish boshlangan bo'lsa -> "O'qiyapti"
+    if (D(b.study_start) && D(b.study_start)! <= todayTZ() && ['new', 'contact', 'thinking', 'paid'].includes(lead.stage) && !('stage' in b)) {
+      set('stage', 'studying');
+      await logEvent(id, me.id, 'stage', "Bosqich avtomatik: O'qiyapti (o'qish boshlandi)");
+    }
+  }
   if ('study_end' in b) set('study_end', D(b.study_end));
   if ('exam_date' in b) {
     set('exam_date', D(b.exam_date));
@@ -76,6 +83,7 @@ export const PATCH = handle(async (req, { params }) => {
       const debt = (r?.price || 0) - (r?.paid || 0);
       if (debt > 0 && !(b.force && me.role === 'admin')) throw new HttpError(409, `Qarz bor: ${som(debt)}. Avval qarzni yoping.`);
       set('docs_given_at', todayTZ());
+      if (lead.stage !== 'graduated' && !('stage' in b)) { set('stage', 'graduated'); await logEvent(id, me.id, 'stage', 'Bosqich avtomatik: Bitirdi (hujjat berildi)'); }
       await logEvent(id, me.id, 'course', debt > 0 ? `Hujjat berildi (qarz bilan: ${som(debt)}, admin ruxsati)` : 'Hujjat berildi, qarz yo\'q');
     } else {
       set('docs_given_at', null);

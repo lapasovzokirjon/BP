@@ -20,6 +20,14 @@ export const GET = handle(async (req) => {
       from courses c join leads l on l.course_id=c.id
       where (coalesce(l.study_start, (l.created_at at time zone 'Asia/Tashkent')::date)) between $1 and $2
       group by c.name order by contract desc`, a);
+  // Reklama manbalari: kanal / reklama / kreativ kesimida (leadlar shu davrda kelgan)
+  const by = (expr: string) => q(`select coalesce(nullif(${expr},''),'(noma''lum)') as name, count(distinct l.id)::int as leads,
+      count(distinct l.id) filter (where exists(select 1 from payments p where p.lead_id=l.id))::int as buyers,
+      coalesce(sum((select coalesce(sum(amount),0) from payments p where p.lead_id=l.id)),0)::float8 as revenue,
+      coalesce(sum(greatest(coalesce(l.course_price,0) - (select coalesce(sum(amount),0) from payments p where p.lead_id=l.id),0)),0)::float8 as debt
+      from leads l where ${L} group by 1 order by revenue desc, leads desc limit 40`, a);
+  const [byChannel, byAd, byCreative] = await Promise.all([
+    by(`coalesce(nullif(l.utm_source,''),l.source)`), by('l.utm_content'), by('l.utm_term')]);
   const [tot, rev, byCamp, byMgr, byDay, stages, meta] = await Promise.all([
     one<any>(`select count(*)::int as leads,
         count(*) filter (where exists(select 1 from payments p where p.lead_id=l.id))::int as buyers
@@ -40,5 +48,5 @@ export const GET = handle(async (req) => {
     q(`select stage, count(*)::int as n from leads l where ${L} group by stage`, a),
     q(`select meta_status as status, count(*)::int as n from payments p where ${P} group by 1`, a),
   ]);
-  return Response.json({ from, to, debt, byCourse, leads: tot.leads, buyersFromLeads: tot.buyers, ...rev, byCamp, byMgr, byDay, stages, meta });
+  return Response.json({ from, to, debt, byCourse, byChannel, byAd, byCreative, leads: tot.leads, buyersFromLeads: tot.buyers, ...rev, byCamp, byMgr, byDay, stages, meta });
 });
