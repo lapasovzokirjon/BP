@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from './api';
-import { STAGES, showPhone, som, CATEGORIES, fmtDateTime } from '@/lib/util';
+import { STAGES, showPhone, som, CATEGORIES, fmtDateTime, fmtDate } from '@/lib/util';
 import { SourceBadge } from './SourceBadge';
 
 type Lead = any;
@@ -15,7 +15,7 @@ export default function Board() {
   const [me, setMe] = useState<any>(null), [users, setUsers] = useState<any[]>([]), [sources, setSources] = useState<string[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]), [loading, setLoading] = useState(true), [err, setErr] = useState('');
   const [q, setQ] = useState(sp.get('q') || ''), [who, setWho] = useState(''), [src, setSrc] = useState(''), [add, setAdd] = useState<string | false>(false);
-  const [drag, setDrag] = useState<number | null>(null), [over, setOver] = useState(''), [mst, setMst] = useState('new');
+  const [drag, setDrag] = useState<number | null>(null), [over, setOver] = useState(''), [view, setView] = useState<'kanban' | 'list'>('kanban');
   const tm = useRef<any>(null);
 
   const load = async (qs = q) => {
@@ -35,10 +35,6 @@ export default function Board() {
   const onQ = (v: string) => { setQ(v); clearTimeout(tm.current); tm.current = setTimeout(() => load(v), 350); };
 
   const cols = useMemo(() => STAGES.map(s => ({ ...s, items: leads.filter(l => l.stage === s.id) })), [leads]);
-  // Telefonda: tanlangan bosqich bo'sh bo'lsa, leadi bor birinchi bosqichni ochadi
-  const picked = useRef(false);
-  useEffect(() => { document.querySelector('.mob .chips [data-on="1"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [mst]);
-  useEffect(() => { if (!picked.current && leads.length) { const c = cols.find(c => c.items.length); if (c) setMst(c.id); picked.current = true; } }, [cols]);
 
   const move = async (id: number, stage: string) => {
     const l = leads.find(x => x.id === id); if (!l || l.stage === stage) return;
@@ -46,46 +42,68 @@ export default function Board() {
     try { await api('/api/leads/' + id, { method: 'PATCH', body: { stage } }); } catch (x: any) { setErr(x.message); load(); }
   };
 
+  const MON = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avg', 'sen', 'okt', 'noy', 'dek'];
+  const short = (d: any) => { const x = new Date(d); return `${x.getDate()} ${MON[x.getMonth()]}`; };
+  const ini = (n: string) => (n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const amount = (l: Lead) => l.course_price != null ? l.course_price : l.paid || 0;
+
   const card = (l: Lead, dnd = false) => {
     const debt = l.course_price != null ? l.course_price - l.paid : 0;
     const late = l.next_action_at && new Date(l.next_action_at) < new Date();
     const nx = NEXT[l.stage];
     return (
-      <div key={l.id} className="kcard" draggable={dnd} onDragStart={dnd ? () => setDrag(l.id) : undefined} onDragEnd={dnd ? () => setDrag(null) : undefined}
-        style={{ opacity: drag === l.id ? .5 : 1, borderLeftColor: STAGES.find(s => s.id === l.stage)?.color, cursor: dnd ? 'grab' : 'default' }}>
-        <div className="row" style={{ gap: 6, flexWrap: 'nowrap', alignItems: 'flex-start' }}>
-          <Link href={'/leads/' + l.id} className="nm" style={{ flex: 1, minWidth: 0 }}>{l.first_name} {l.last_name}</Link>
-          <a href={'tel:+' + l.phone} className="callbtn" title="Qo'ng'iroq" aria-label="Qo'ng'iroq qilish">📞</a>
+      <div key={l.id} className="kc" draggable={dnd} onDragStart={dnd ? () => setDrag(l.id) : undefined} onDragEnd={dnd ? () => setDrag(null) : undefined}
+        style={{ opacity: drag === l.id ? .5 : 1 }}>
+        <Link href={'/leads/' + l.id} className="t">{l.first_name} {l.last_name}</Link>
+        <div className="amt">{som(amount(l))}</div>
+        <a href={'tel:+' + l.phone} className="who">{showPhone(l.phone)}</a>
+        <div className="dt">{fmtDate(l.created_at)}{l.city ? ' · ' + l.city : ''}</div>
+        <div className="tags">
+          <SourceBadge l={l} />
+          {l.course && <span className="pill">{l.course}</span>}
+          {l.paid > 0 && debt <= 0 && <span className="pill ok">to'langan</span>}
+          {debt > 0 && <span className="pill bad">qarz {som(debt)}</span>}
         </div>
-        <Link href={'/leads/' + l.id} style={{ color: 'inherit', display: 'block' }}>
-          <div className="mut">{showPhone(l.phone)}{l.city ? ' · ' + l.city : ''}</div>
-          <div className="row" style={{ gap: 4, marginTop: 6 }}>
-            <SourceBadge l={l} />
-            {l.course ? <span className="pill">{l.course}</span> : l.category && <span className="pill">{l.category}</span>}
-            {l.paid > 0 && <span className="pill ok">{som(l.paid)}</span>}
-            {debt > 0 && <span className="pill bad">qarz {som(debt)}</span>}
-            {l.next_action_at && <span className={'pill ' + (late ? 'bad' : 'warn')}>⏰ {fmtDateTime(l.next_action_at)}</span>}
-          </div>
-          {(l.utm_content || l.utm_term) && <div className="mut" style={{ marginTop: 4, fontSize: 12 }}>📣 {[l.utm_content, l.utm_term].filter(Boolean).join(' · ')}</div>}
-          {l.last_note && <div style={{ marginTop: 4, fontSize: 12, color: '#535c69', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>💬 {l.last_note}</div>}
-          <div className="mut" style={{ marginTop: 4, fontSize: 12 }}>{l.assignee || 'Biriktirilmagan'}</div>
-        </Link>
-        {nx && <button className="sm nextbtn" onClick={() => move(l.id, nx)}>→ {STAGES.find(s => s.id === nx)!.name}</button>}
+        {(l.utm_content || l.utm_term) && <div className="dt" style={{ fontSize: 12, marginTop: 6 }}>📣 {[l.utm_content, l.utm_term].filter(Boolean).join(' · ')}</div>}
+        {l.last_note && <div className="dt" style={{ fontSize: 12, color: '#535c69', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>💬 {l.last_note}</div>}
+        <div className="ic">
+          <span className={'ctr' + (late ? '' : ' z')} title={late ? 'Qayta aloqa kechikdi' : 'Kechikkan ish yo\'q'}>{late ? 1 : 0}</span>
+          <a href={'tel:+' + l.phone} title="Qo'ng'iroq" aria-label="Qo'ng'iroq"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" /></svg></a>
+          <a href={`https://t.me/+${l.phone}`} target="_blank" rel="noopener" title="Telegram" aria-label="Telegram"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 4L3 11l6 2 2 6 3-4 5 4 2-15zM9 13l9-6" /></svg></a>
+          <Link href={'/leads/' + l.id} title="Izohlar" aria-label="Izohlar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M4 5h16v11H9l-5 4V5z" /></svg></Link>
+        </div>
+        <div className="ft">
+          <Link href={'/leads/' + l.id} className="add">+ Ish</Link>
+          <span className={'when' + (late ? ' late' : '')}>{l.next_action_at ? short(l.next_action_at) : short(l.updated_at)}</span>
+          <span className="av" title={l.assignee || 'Biriktirilmagan'}>{ini(l.assignee)}</span>
+        </div>
+        {nx && <button className="nx" onClick={() => move(l.id, nx)}>→ {STAGES.find(s => s.id === nx)!.name}</button>}
       </div>
     );
   };
 
   const filters = (
-    <div className="row" style={{ marginBottom: 12 }}>
-      <input placeholder="Ism, telefon, shahar yoki reklama nomi" value={q} onChange={e => onQ(e.target.value)} style={{ flex: '1 1 240px', width: 'auto' }} />
-      <select value={who} onChange={e => setWho(e.target.value)} style={{ flex: '0 1 190px', width: 'auto' }}>
+    <div className="row" style={{ marginBottom: 14 }}>
+      <div className="vtabs">
+        <button className={!today && view === 'kanban' ? 'on' : ''} onClick={() => { setView('kanban'); if (today) router.push('/'); }}>Kanban</button>
+        <button className={!today && view === 'list' ? 'on' : ''} onClick={() => { setView('list'); if (today) router.push('/'); }}>Ro'yxat</button>
+        <button className={today ? 'on' : ''} onClick={() => router.push('/?today=1')}>Bugungi ishlar</button>
+      </div>
+      <select className="pillsel" value={who} onChange={e => setWho(e.target.value)} style={{ flex: '0 1 190px', width: 'auto' }}>
         <option value="">Barcha xodimlar</option><option value="me">Faqat meniki</option>
         {users.filter(u => u.active).map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
       </select>
-      <select value={src} onChange={e => setSrc(e.target.value)} style={{ flex: '0 1 170px', width: 'auto' }}>
+      <select className="pillsel" value={src} onChange={e => setSrc(e.target.value)} style={{ flex: '0 1 170px', width: 'auto' }}>
         <option value="">Barcha kanallar</option>
         {sources.map(s => <option key={s} value={s}>{s}</option>)}
       </select>
+    </div>
+  );
+  const header = (title: string) => (
+    <div className="row" style={{ marginBottom: 14, gap: 12 }}>
+      <h1 style={{ margin: 0, fontSize: 30 }}>{title}</h1>
+      <button className="pri" onClick={() => setAdd('new')}>+ Yaratish</button>
+      <input className="srch" placeholder="Qidirish: ism, telefon, reklama…" value={q} onChange={e => onQ(e.target.value)} style={{ flex: '1 1 260px', width: 'auto', maxWidth: 620 }} />
     </div>
   );
 
@@ -94,53 +112,53 @@ export default function Board() {
     const list = [...leads].sort((a, b) => +new Date(a.next_action_at) - +new Date(b.next_action_at));
     const late = list.filter(l => new Date(l.next_action_at) < new Date());
     return (
-      <div className="wrap">
-        <div className="row" style={{ marginBottom: 12 }}>
-          <h1 style={{ margin: 0, marginRight: 'auto' }}>Bugungi ishlar</h1>
-          <button onClick={() => router.push('/')}>Voronkaga qaytish</button>
-        </div>
+      <div className="wrap" style={{ maxWidth: 'none' }}>
+        {header('Bugungi ishlar')}
         {filters}
         {err && <p className="err">{err}</p>}
         {loading ? <p className="mut">Yuklanmoqda…</p> : <>
           <p className="mut">{list.length} ta qayta aloqa{late.length ? ` · ${late.length} tasi kechikkan` : ''}</p>
           {list.length === 0 && <div className="card"><b>Bugun uchun qayta aloqa yo'q 👍</b><p className="mut" style={{ margin: '6px 0 0' }}>Lead kartasida "Qayta aloqa" tugmalari bilan keyingi qo'ng'iroq vaqtini belgilasangiz, u shu yerda chiqadi.</p></div>}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,320px),1fr))', gap: 10 }}>{list.map(l => card(l))}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,300px),1fr))', gap: 12 }}>{list.map(l => card(l))}</div>
         </>}
+        {add && <NewLead users={users} me={me} stage="new" onClose={() => setAdd(false)} onDone={(id: number) => router.push('/leads/' + id)} />}
       </div>
     );
   }
 
   return (
     <div className="wrap" style={{ maxWidth: 'none' }}>
-      <div className="row" style={{ marginBottom: 12 }}>
-        <h1 style={{ margin: 0, marginRight: 'auto' }}>Sotuv voronkasi</h1>
-        <button className="pri" onClick={() => setAdd('new')}>+ Yaratish</button>
-      </div>
+      {header('Sotuvlar')}
       {filters}
       {err && <p className="err">{err}</p>}
-      {!loading && <div className="mob">
-        <div className="chips">{cols.map(c => <button key={c.id} className="stg" data-on={mst === c.id ? '1' : '0'} onClick={() => { picked.current = true; setMst(c.id); }}
-          style={{ background: c.color, opacity: mst === c.id ? 1 : .45, border: 0, minHeight: 34, marginBottom: 0 }}>{c.name}<span className="cnt">{c.items.length}</span></button>)}</div>
-        {(cols.find(c => c.id === mst)?.items || []).map((l: Lead) => card(l))}
-        {!(cols.find(c => c.id === mst)?.items.length) && <p className="mut">Bu bosqichda lead yo'q</p>}
-      </div>}
-      {loading ? <p className="mut">Yuklanmoqda…</p> :
-        <div className="desk" style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(270px,1fr)', gap: 10, overflowX: 'auto', paddingBottom: 12 }}>
+      {loading ? <p className="mut">Yuklanmoqda…</p> : view === 'list' ? (
+        <div className="scroll"><table className="ltable stack">
+          <thead><tr><th>Mijoz</th><th>Telefon</th><th>Bosqich</th><th>Kanal / reklama</th><th className="n">Summa</th><th className="n">Qarz</th><th>Qayta aloqa</th><th>Mas'ul</th></tr></thead>
+          <tbody>{leads.map(l => { const st = STAGES.find(s => s.id === l.stage); const debt = l.course_price != null ? l.course_price - l.paid : 0; const late = l.next_action_at && new Date(l.next_action_at) < new Date();
+            return <tr key={l.id} onClick={() => router.push('/leads/' + l.id)} style={{ cursor: 'pointer' }}>
+              <td><b>{l.first_name} {l.last_name}</b></td><td>{showPhone(l.phone)}</td>
+              <td><span className="pill" style={{ background: st?.color, color: '#fff' }}>{st?.name}</span></td>
+              <td><SourceBadge l={l} /> <span className="mut">{l.utm_content || ''}</span></td>
+              <td className="n">{som(amount(l))}</td><td className="n" style={{ color: debt > 0 ? 'var(--bad)' : 'inherit' }}>{debt > 0 ? som(debt) : '—'}</td>
+              <td style={{ color: late ? 'var(--bad)' : 'inherit' }}>{l.next_action_at ? fmtDateTime(l.next_action_at) : '—'}</td><td>{l.assignee || '—'}</td></tr>; })}</tbody>
+        </table></div>
+      ) : (
+        <div className="kb">
           {cols.map(c => {
-            const sum = c.items.reduce((a: number, l: Lead) => a + (l.paid || 0), 0);
+            const sum = c.items.reduce((a: number, l: Lead) => a + amount(l), 0);
             return (
-              <section key={c.id}
+              <section key={c.id} className={'kcol' + (over === c.id ? ' over' : '')}
                 onDragOver={e => { e.preventDefault(); setOver(c.id); }} onDragLeave={() => setOver('')}
-                onDrop={e => { e.preventDefault(); setOver(''); if (drag) move(drag, c.id); setDrag(null); }}
-                style={{ background: over === c.id ? 'rgba(47,198,246,.15)' : 'transparent', outline: over === c.id ? '2px dashed #2fc6f6' : 'none', borderRadius: 4, padding: 2, minHeight: 300 }}>
-                <div className="stg" style={{ background: c.color }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</span><span className="cnt">{c.items.length}</span></div>
-                <div className="stgsum">{sum > 0 ? som(sum) : <span className="mut">0 so'm</span>}</div>
-                <button className="sm" style={{ width: '100%', marginBottom: 8, borderStyle: 'dashed', background: 'rgba(255,255,255,.6)' }} onClick={() => setAdd(c.id)}>+ Lead qo'shish</button>
+                onDrop={e => { e.preventDefault(); setOver(''); if (drag) move(drag, c.id); setDrag(null); }}>
+                <div className="khead" style={{ background: c.color }}>{c.name}<span className="cnt">{c.items.length}</span></div>
+                <div className="ksum">{String(Math.round(sum)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} <small>so'm</small></div>
+                <button className="kadd" onClick={() => setAdd(c.id)} aria-label="Lead qo'shish">+</button>
                 {c.items.map((l: Lead) => card(l, true))}
               </section>
             );
           })}
-        </div>}
+        </div>
+      )}
       {add && <NewLead users={users} me={me} stage={add === 'new' ? 'new' : add} onClose={() => setAdd(false)} onDone={(id: number) => router.push('/leads/' + id)} />}
     </div>
   );

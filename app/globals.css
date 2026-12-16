@@ -89,3 +89,74 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .nextbtn:hover{background:#e5f7fe!important}
 .badge{background:#ff5752;color:#fff;border-radius:10px;font-size:11px;font-weight:700;padding:0 7px;margin-left:auto;line-height:18px}
 .touch button{flex:1 1 auto}
+
+/* ===== Yorqin tema (gradient fon, shisha panellar) ===== */
+.shell{background:
+  radial-gradient(900px 520px at 78% 18%,rgba(64,196,255,.45),transparent 60%),
+  radial-gradient(700px 600px at 18% 85%,rgba(170,70,255,.45),transparent 60%),
+  radial-gradient(600px 400px at 55% 60%,rgba(40,90,255,.35),transparent 65%),
+  linear-gradient(135deg,#24135f 0%,#3b2aa6 38%,#2457d6 72%,#1592d8 100%);background-attachment:fixed}
+.topbar{background:rgba(20,12,70,.35);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,.08)}
+.brand b{background:linear-gradient(135deg,#2fc6f6,#7c4dff)}
+.side{padding:10px 10px 14px}
+.side nav{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:6px;backdrop-filter:blur(6px)}
+.side a,.side .logout{border-radius:10px;margin:1px 0;padding:10px 14px;font-size:15px}
+.side a.on{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.side .logout{border-radius:10px;margin-top:auto}
+.main{background:transparent;color:#fff;border-radius:0}
+.main .card,.main .kcard,.main .modal .card{color:#333}
+.main .wrap>h1,.main .wrap>.row>h1,.main .wrap h1{color:#fff;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.15)}
+.main .card h1{color:#333;text-shadow:none}
+.main .wrap>.mut,.main .wrap>p.mut,.main .wrap>.row .mut{color:rgba(255,255,255,.8)}
+.main .wrap>.row>a,.main .wrap>.row>span.mut{color:#d6ecff}
+.main .card a{color:var(--acc)}
+.main .card .mut,.main .kcard .mut{color:var(--mut)}
+.main .err{color:#ffd6d4}.main .card .err{color:var(--bad)}
+.card{border-radius:10px;box-shadow:0 6px 24px rgba(10,10,60,.18)}
+.main input,.main select{border-radius:8px}
+button.pri{background:#1fb954;border-color:#1fb954;color:#fff;border-radius:8px;font-size:14px;padding:0 20px;min-height:42px}
+button.pri:hover:not(:disabled){background:#28cc60;border-color:#28cc60}
+@media(max-width:900px){.side{background:rgba(30,20,100,.97)}}
+
+/* Kanban: Bitrix uslubidagi ustunlar */
+.kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(290px,1fr);gap:0;overflow-x:auto;padding-bottom:14px}
+.kcol{padding:0 7px;border-right:1px dashed rgba(255,255,255,.35);min-height:60vh}
+.kcol:last-child{border-right:0}
+.kcol.over{background:rgba(255,255,255,.12);border-radius:10px}
+.khead{position:relative;color:#fff;font-weight:700;font-size:14px;padding:10px 26px 10px 14px;border-radius:6px 0 0 6px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.khead .cnt{font-weight:400;opacity:.9}
+.ksum{margin:12px auto 8px;width:fit-content;max-width:100%;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:4px 14px;font-size:22px;color:#fff;white-space:nowrap;backdrop-filter:blur(4px)}
+.ksum small{font-size:22px;opacity:.75}
+.kadd{display:block;width:100%;min-height:34px;background:rgba(255,255,255,.14);border:0;border-radius:6px;color:#fff;font-size:20px;font-weight:300;margin-bottom:12px}
+.kadd:hover:not(:disabled){background:rgba(255,255,255,.28)}
+.kc{position:relative;background:#fff;border-radius:10px;padding:14px 46px 12px 16px;margin-bottom:10px;box-shadow:0 4px 16px rgba(10,10,60,.18);color:#333;cursor:grab}
+.kc:hover{box-shadow:0 8px 26px rgba(10,10,60,.28)}
+.kc .t{font-weight:600;font-size:15px;color:#222;display:block;margin-bottom:6px;text-decoration:none}
+.kc .amt{font-size:17px;color:#333;margin-bottom:6px}
+.kc .who{color:#2067b0;font-size:14px;display:block;text-decoration:none}
+.kc .dt{color:#828b95;font-size:13px;margin-top:2px}
+.kc .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.kc .ic{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.kc .ic a,.kc .ic span{color:#8fb7e8;text-decoration:none;display:grid;place-items:center;width:24px;height:24px}
+.kc .ic a:hover{color:#2067b0}
+.kc .ctr{width:20px;height:20px;border-radius:50%;background:#ff5752;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.kc .ctr.z{background:#cfd5db}
+.kc .ft{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:#a0a7b0;margin-right:-34px}
+.kc .ft .add{color:#a0a7b0;text-decoration:none}
+.kc .ft .add:hover{color:#2067b0}
+.kc .ft .when{margin-left:auto}
+.kc .ft .when.late{color:#ff5752;font-weight:600}
+.kc .av{width:26px;height:26px;border-radius:50%;background:#535c69;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:700;flex:none}
+.kc .nx{display:block;width:100%;margin-top:10px;min-height:32px;font-size:12px;background:#f2f6fa;border:0;border-radius:6px;color:#2067b0;font-weight:600}
+.vtabs{display:flex;gap:2px;background:rgba(255,255,255,.16);border-radius:8px;padding:3px;width:fit-content}
+.vtabs a,.vtabs button{color:#fff;padding:6px 14px;border-radius:6px;font-size:14px;text-decoration:none;background:none;border:0;min-height:32px;font-weight:400}
+.vtabs .on{background:#fff;color:#333;font-weight:600}
+.pillsel{background:rgba(255,255,255,.16)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff!important;border-radius:8px!important}
+.pillsel option{color:#333}
+.srch{background:rgba(255,255,255,.95)!important;border:0!important;border-radius:8px!important}
+.ltable{width:100%;background:#fff;border-radius:10px;overflow:hidden;color:#333}
+.ltable th{background:#f5f7f8}
+.ltable tr:hover td{background:#f8fbff}
+.kc .nx{display:none}
+@media(max-width:900px){.kb{grid-auto-columns:86vw;scroll-snap-type:x mandatory}.kcol{scroll-snap-align:start}.kc .nx{display:block}.kc{cursor:default}}
+.main h1+div a{color:#bfe6ff;font-weight:600}
